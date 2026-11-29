@@ -110,14 +110,26 @@ mandate format and the escrow contract do not change.
 
 ## Deployed addresses
 
-> Testnet deploy is pending faucet funds (the faucet needs a browser + reCAPTCHA).
-> The deployer address is in `deployments/` once deployed; this section is updated then.
+> Testnet deploy is pending faucet funds — the faucet needs a browser +
+> reCAPTCHA, so it cannot be claimed from this build machine. One claim funds
+> everything: claim 1 HSK for the deployer, then the deployer sends 0.1 HSK to
+> the agent and 0.5 HSK to the client (scripted in `scripts/fund-team.js`).
+>
+> | Role | Testnet address (chain 133) | Needs |
+> |---|---|---|
+> | Deployer | `0x265B00A2b5eD5B6F9d22aB61B6Fd8f036ae77Ab2` | 1 HSK from https://faucet.hsk.xyz |
+> | Agent (worker) | `0x54A99Ad6DB9b232dAB2C5100290a3E1abe46E726` | 0.1 HSK (from deployer) |
+> | Client | `0xa1235899af3C5FDAABAc0a1A79CC76FB871B46D5` | 0.5 HSK (from deployer) |
+>
+> After the faucet claim: `node scripts/fund-team.js`, then
+> `npx hardhat run scripts/deploy.js --network hskTestnet` (writes
+> `deployments/testnet.json`), then `node scripts/e2e.js`.
 > Mainnet deploy happens in Step 4 with the user's wallet — never from an agent key.
 
 | Contract | Testnet (133) | Mainnet (177) |
 |---|---|---|
-| AgentEscrowHSK | _pending_ | _Step 4_ |
-| MockERC20 (dUSD, demo only) | _pending_ | — |
+| AgentEscrowHSK | _pending faucet_ | _Step 4_ |
+| MockERC20 (dUSD, demo only) | _pending faucet_ | — |
 
 ## Run locally
 
