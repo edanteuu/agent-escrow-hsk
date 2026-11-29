@@ -89,7 +89,8 @@ mandate format and the escrow contract do not change.
 ## Token choice (verified on-chain)
 
 - **Testnet demo: native HSK.** The HSK testnet faucet (`https://faucet.hsk.xyz`)
-  gives 1 HSK per address per 24h; there is no bridged stablecoin on testnet.
+  gives 0.1 HSK per address per 24h (the button says "1 HSK", but the on-chain
+  drip verified 29 Nov 2026 is 0.1 HSK); there is no bridged stablecoin on testnet.
 - **Mainnet: same contract, any ERC-20.** Verified on the HSK mainnet explorer
   (`https://hsk.blockscout.com`):
   - Bridged USDC (`USDC.e`): `0x054ed45810DbBAb8B27668922D110669c9D88D0a`
@@ -106,30 +107,26 @@ mandate format and the escrow contract do not change.
 | Chain ID | 177 | 133 |
 | RPC | https://mainnet.hsk.xyz | https://testnet.hsk.xyz |
 | Explorer | https://hsk.blockscout.com (also explorer.hsk.xyz) | https://testnet-explorer.hskchain.net |
-| Faucet | — | https://faucet.hsk.xyz (1 HSK / address / 24h) |
+| Faucet | — | https://faucet.hsk.xyz (0.1 HSK / address / 24h) |
 
 ## Deployed addresses
 
-> Testnet deploy is pending faucet funds — the faucet needs a browser +
-> reCAPTCHA, so it cannot be claimed from this build machine. One claim funds
-> everything: claim 1 HSK for the deployer, then the deployer sends 0.1 HSK to
-> the agent and 0.5 HSK to the client (scripted in `scripts/fund-team.js`).
->
-> | Role | Testnet address (chain 133) | Needs |
-> |---|---|---|
-> | Deployer | `0x265B00A2b5eD5B6F9d22aB61B6Fd8f036ae77Ab2` | 1 HSK from https://faucet.hsk.xyz |
-> | Agent (worker) | `0x54A99Ad6DB9b232dAB2C5100290a3E1abe46E726` | 0.1 HSK (from deployer) |
-> | Client | `0xa1235899af3C5FDAABAc0a1A79CC76FB871B46D5` | 0.5 HSK (from deployer) |
->
-> After the faucet claim: `node scripts/fund-team.js`, then
-> `npx hardhat run scripts/deploy.js --network hskTestnet` (writes
-> `deployments/testnet.json`), then `node scripts/e2e.js`.
-> Mainnet deploy happens in Step 4 with the user's wallet — never from an agent key.
+Deployed to HSK testnet (chain 133) on 29 Nov 2026 — verified on-chain with a full end-to-end lifecycle (escrow #0: create 0.03 HSK → deliver → release 0.01 HSK to the agent; milestone 1 `Released`, milestone 2 `Funded`).
+
+Faucet note: the faucet button says "1 HSK" but the on-chain drip is **0.1 HSK** per address per 24h (faucet tx `0xeecd7c3f187f540ad9ff025ba6de8dbe016a5ea3cb25aab738760d9a190556fa`, verified via RPC 29 Nov 2026). One claim funds everything at current gas (~1 gwei): deployer sends 0.02 HSK to the agent and 0.06 HSK to the client (scripted in `scripts/fund-team.js`).
+
+| Role | Testnet address (chain 133) | Funded |
+|---|---|---|
+| Deployer | `0x265B00A2b5eD5B6F9d22aB61B6Fd8f036ae77Ab2` | 0.1 HSK from https://faucet.hsk.xyz |
+| Agent (worker) | `0x54A99Ad6DB9b232dAB2C5100290a3E1abe46E726` | 0.02 HSK (from deployer) |
+| Client | `0xa1235899af3C5FDAABAc0a1A79CC76FB871B46D5` | 0.06 HSK (from deployer) |
+
+To reproduce: `node scripts/fund-team.js`, then `npx hardhat run scripts/deploy.js --network hskTestnet` (writes `deployments/testnet.json`), then `node scripts/e2e.js`. Mainnet deploy happens in Step 4 with the user's wallet — never from an agent key.
 
 | Contract | Testnet (133) | Mainnet (177) |
 |---|---|---|
-| AgentEscrowHSK | _pending faucet_ | _Step 4_ |
-| MockERC20 (dUSD, demo only) | _pending faucet_ | — |
+| AgentEscrowHSK | [`0xF49b72af5176Af2B48B55066a2031da2DD5ebFcC`](https://testnet-explorer.hskchain.net/address/0xF49b72af5176Af2B48B55066a2031da2DD5ebFcC) | _Step 4_ |
+| MockERC20 (dUSD, demo only) | [`0x2D0879Fe8eDc08Ebc8aDAe57BC2F3Ef4bdFAb9d0`](https://testnet-explorer.hskchain.net/address/0x2D0879Fe8eDc08Ebc8aDAe57BC2F3Ef4bdFAb9d0) | — |
 
 ## Run locally
 
@@ -145,7 +142,7 @@ node server/index.js      # http://localhost:3000
 
 ```bash
 # 1. Fund the deployer + agent addresses from the faucet (browser):
-#    https://faucet.hsk.xyz — 1 HSK per address per 24h.
+#    https://faucet.hsk.xyz — 0.1 HSK per address per 24h.
 # 2. Put the throwaway testnet keys in .env (DEPLOYER_PRIVATE_KEY, AGENT_PRIVATE_KEY, CLIENT_PRIVATE_KEY).
 npx hardhat run scripts/deploy.js --network hskTestnet
 #    -> writes deployments/testnet.json (escrow + mock dUSD addresses)
@@ -190,8 +187,8 @@ deployments/                  — deployed addresses (filled after deploy)
 
 ## What remains
 
-- [ ] Fund deployer + agent testnet addresses via the faucet (browser step).
-- [ ] Deploy to HSK testnet, run `scripts/e2e.js`, record addresses here.
+- [x] Fund deployer + agent testnet addresses via the faucet (browser step) — done 29 Nov 2026, 0.1 HSK claimed.
+- [x] Deploy to HSK testnet, run `scripts/e2e.js`, record addresses here — done 29 Nov 2026 (escrow `0xF49b72af5176Af2B48B55066a2031da2DD5ebFcC`, E2E OK).
 - [ ] Demo video (user records, YouTube Unlisted).
 - [ ] Mainnet deploy with the user's wallet (Step 4) — required to claim a prize.
 - [ ] Submit on DoraHacks before Thu 3 Dec 2026 11:00 WIB (Git link + video).
