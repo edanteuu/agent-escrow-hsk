@@ -1,5 +1,7 @@
-// After the faucet claim (1 HSK to the deployer), split testnet HSK to the
-// agent (gas for deliveries) and the client (escrow funding + gas).
+// After the faucet claim (0.1 HSK to the deployer — the faucet button says
+// "1 HSK" but the drip is actually 0.1 HSK, verified on-chain 29 Nov 2026),
+// split testnet HSK to the agent (gas for deliveries) and the client
+// (escrow funding + gas). Deployer keeps the rest for deploy gas.
 //
 // Usage: node scripts/fund-team.js
 require("dotenv").config();
@@ -16,8 +18,8 @@ async function main() {
   console.log(`deployer ${deployer.address} balance ${ethers.formatEther(await provider.getBalance(deployer.address))} HSK`);
 
   for (const [who, to, amount] of [
-    ["agent", agent.address, "0.1"],
-    ["client", client.address, "0.5"],
+    ["agent", agent.address, "0.02"],
+    ["client", client.address, "0.06"],
   ]) {
     const tx = await deployer.sendTransaction({ to, value: ethers.parseEther(amount) });
     await tx.wait();
