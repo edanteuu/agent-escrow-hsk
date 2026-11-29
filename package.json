@@ -1,0 +1,31 @@
+{
+  "name": "agent-escrow-hsk",
+  "version": "1.0.0",
+  "description": "Milestone escrow for agent work on HSK Chain — HSK Chain Horizon Hackathon Seoul, Track B (Agent Payments & A2A Settlement)",
+  "main": "index.js",
+  "directories": {
+    "test": "test"
+  },
+  "scripts": {
+    "test": "hardhat test",
+    "compile": "hardhat compile",
+    "deploy:testnet": "hardhat run scripts/deploy.js --network hskTestnet",
+    "e2e:testnet": "node scripts/e2e.js",
+    "start": "node server/index.js"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@nomicfoundation/hardhat-chai-matchers": "^2.0.8",
+    "@nomicfoundation/hardhat-ethers": "^3.0.8",
+    "chai": "^4.5.0",
+    "ethers": "^6.13.4",
+    "hardhat": "^2.26.0"
+  },
+  "dependencies": {
+    "@openzeppelin/contracts": "^5.3.0",
+    "dotenv": "^16.4.5",
+    "express": "^4.21.2"
+  }
+}
