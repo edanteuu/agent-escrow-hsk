@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>AgentEscrowHSK — Milestone escrow for agent work on HSK Chain</title>
+<script src="https://cdn.jsdelivr.net/npm/ethers@6.13.4/dist/ethers.umd.min.js"></script>
+<style>
+  :root { --bg:#0f1115; --card:#171a21; --line:#262b36; --text:#e8eaf0; --muted:#9aa3b2; --accent:#f5a623; --green:#3fb97f; --red:#e5534b; --blue:#4f8cff; }
+  * { box-sizing: border-box; }
+  body { margin:0; background:var(--bg); color:var(--text); font-family: system-ui, -apple-system, "Segoe UI", sans-serif; }
+  header { padding: 28px 20px 8px; max-width: 960px; margin: 0 auto; }
+  h1 { margin:0 0 6px; font-size: 26px; }
+  h1 span { color: var(--accent); }
+  .sub { color: var(--muted); max-width: 720px; line-height: 1.5; }
+  main { max-width: 960px; margin: 0 auto; padding: 12px 20px 60px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-top: 16px; }
+  .row { display:flex; gap:10px; flex-wrap: wrap; align-items:center; }
+  .badge { display:inline-block; padding:3px 9px; border-radius:999px; font-size:12px; border:1px solid var(--line); color:var(--muted); }
+  .badge.ok { color: var(--green); border-color: var(--green); }
+  .badge.warn { color: var(--accent); border-color: var(--accent); }
+  button { background: var(--accent); color:#111; border:0; border-radius: 9px; padding: 9px 14px; font-weight: 700; cursor:pointer; }
+  button.ghost { background: transparent; color: var(--text); border:1px solid var(--line); font-weight:600; }
+  button.danger { background: transparent; color: var(--red); border:1px solid var(--red); }
+  button:disabled { opacity:.45; cursor: default; }
+  input, textarea, select { width:100%; background:#0f1115; border:1px solid var(--line); color:var(--text); border-radius:9px; padding:9px 10px; font-size:14px; }
+  label { display:block; font-size:12px; color:var(--muted); margin:12px 0 4px; }
+  .grid2 { display:grid; grid-template-columns: 1fr 1fr; gap: 0 14px; }
+  @media (max-width:640px){ .grid2{grid-template-columns:1fr;} }
+  .task { border-top:1px solid var(--line); padding:14px 0; }
+  .task h3 { margin:0 0 4px; }
+  .ms { display:flex; gap:8px; align-items:center; padding:8px 10px; border:1px solid var(--line); border-radius:10px; margin-top:8px; flex-wrap:wrap; }
+  .ms .st { font-size:12px; padding:2px 8px; border-radius:999px; border:1px solid var(--line); }
+  .st.Funded{color:var(--blue);} .st.Delivered{color:var(--accent);} .st.Released{color:var(--green);} .st.Refunded,.st.Disputed{color:var(--red);}
+  pre { background:#0b0d11; border:1px solid var(--line); border-radius:10px; padding:12px; overflow:auto; font-size:12.5px; line-height:1.5; white-space: pre-wrap; word-break: break-word; }
+  a { color: var(--blue); }
+  .muted { color: var(--muted); font-size: 13px; line-height: 1.5; }
+  .mono { font-family: ui-monospace, Menlo, monospace; font-size: 12.5px; word-break: break-all; }
+</style>
+</head>
+<body>
+<header>
+  <h1>AgentEscrow<span>HSK</span></h1>
+  <p class="sub">Milestone escrow for agent work on HSK Chain — Track B, Agent Payments &amp; A2A Settlement.
+  A client funds an escrow for a task; the agent delivers each milestone; verified delivery releases that
+  milestone's payment. Disputes go to an arbiter. Built on HSP-style Payment Mandates (EIP-712).</p>
+  <div class="row" style="margin-top:10px">
+    <span class="badge" id="netBadge">…</span>
+    <span class="badge" id="escrowBadge">escrow: …</span>
+    <span class="badge warn" id="hspBadge">HSP: on-chain fallback</span>
+    <button class="ghost" id="connectBtn">Connect wallet</button>
+    <span class="muted" id="acct"></span>
+  </div>
+</header>
+
+<main>
+  <div class="card">
+    <h2 style="margin:0">1 · Create a task &amp; fund the escrow</h2>
+    <p class="muted">You (the client) sign an HSP-style Payment Mandate off-chain. The agent — or anyone — can submit
+    it on-chain; for native HSK you fund in the same transaction. The escrow holds the funds, not the agent.</p>
+    <div class="grid2">
+      <div><label>Task title</label><input id="fTitle" value="Write a 1-page market brief on HSK Chain DeFi" /></div>
+      <div><label>Agent address (the worker)</label><input id="fAgent" placeholder="0x…" /></div>
+    </div>
+    <label>Brief for the agent</label>
+    <textarea id="fBrief" rows="2">Summarize HSK Chain DeFi in one page: TVL, top protocols, DEX volume, and what a trading agent can credibly claim.</textarea>
+    <div class="grid2">
+      <div><label>Milestone labels (comma separated)</label><input id="fLabels" value="Draft, Final brief" /></div>
+      <div><label>Milestone amounts in HSK (comma separated)</label><input id="fAmounts" value="0.01, 0.02" /></div>
+      <div><label>Deadline (days)</label><input id="fDays" type="number" value="7" min="1" /></div>
+      <div><label>Payment token</label>
+        <select id="fToken"><option value="native">Native HSK (testnet)</option><option value="dusd">Demo USD (dUSD, testnet mock)</option></select>
+      </div>
+    </div>
+    <div class="row" style="margin-top:14px">
+      <button id="createBtn">Create task</button>
+      <button id="fundBtn" class="ghost" disabled>Sign mandate &amp; fund escrow</button>
+    </div>
+    <pre id="createOut" style="display:none"></pre>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0">2 · Tasks &amp; milestone lifecycle</h2>
+    <p class="muted">Deliver (worker) → client verifies → Release. Silent client? The agent can claim a timeout release
+    3 days after delivery. Disputed? The arbiter resolves, or funds return to the client after 7 days.</p>
+    <div class="row"><button class="ghost" id="refreshBtn">Refresh tasks</button></div>
+    <div id="taskList"><p class="muted">No tasks yet.</p></div>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0">3 · x402-style paid deliverable (try it)</h2>
+    <p class="muted">The deliverable endpoint speaks x402: without payment it answers <b>HTTP 402</b> with machine-readable
+    payment terms. Paste a task id below to see it.</p>
+    <div class="row">
+      <input id="x402Task" placeholder="task id (0x…)" style="flex:1" />
+      <button class="ghost" id="x402Btn">Fetch without payment</button>
+    </div>
+    <pre id="x402Out" style="display:none"></pre>
+  </div>
+
+  <div class="card">
+    <h2 style="margin:0">How this differs from AgentSettle</h2>
+    <p class="muted">AgentSettle (Ultravioleta DAO) is a plain agent-to-agent payment: HTTP 402 → gasless USDC transfer →
+    on-chain receipt. AgentEscrowHSK is a different product on the same rails: the money is <b>escrowed for work</b>,
+    released <b>per milestone after verified delivery</b>, with a <b>dispute path</b> and timeout protections for both
+    sides. Same HSP mandate shape — different job: paying for <i>work done</i>, not just moving money.</p>
+    <p class="muted">HSP status: no public HSP API endpoint exists as of 29 Nov 2026, so mandates are verified locally
+    (EIP-712) and settled on-chain. The mandate format already mirrors HSP's Payment Mandate, so the Gateway can take
+    over verification when access is granted. See README → “HSP status”.</p>
+  </div>
+</main>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const NATIVE = ethers.ZeroAddress;
+const STATUS = ["Funded","Delivered","Released","Refunded","Disputed"];
+let cfg = null, provider = null, signer = null, account = null, currentTask = null;
+
+async function loadConfig() {
+  cfg = await (await fetch("/api/config")).json();
+  $("netBadge").textContent = `${cfg.networkName} · chain ${cfg.chainId}`;
+  $("netBadge").className = "badge ok";
+  $("escrowBadge").textContent = cfg.escrowAddress ? `escrow: ${cfg.escrowAddress.slice(0,10)}…` : "escrow: not deployed yet";
+  $("escrowBadge").className = "badge " + (cfg.escrowAddress ? "ok" : "warn");
+  $("hspBadge").textContent = `HSP: ${cfg.hsp.mode}`;
+  if (cfg.agentAddress) document.querySelector("#fAgent").value = cfg.agentAddress;
+  if (!cfg.escrowAddress) $("createBtn").disabled = true;
+}
+
+async function connect() {
+  if (!window.ethereum) return alert("MetaMask not found.");
+  provider = new ethers.BrowserProvider(window.ethereum);
+  await provider.send("eth_requestAccounts", []);
+  signer = await provider.getSigner();
+  account = await signer.getAddress();
+  $("acct").textContent = account.slice(0,6) + "…" + account.slice(-4);
+  $("connectBtn").textContent = "Connected";
+  try {
+    await window.ethereum.request({ method: "wallet_switchEthereumChain", params: [{ chainId: "0x" + cfg.chainId.toString(16) }] });
+  } catch (e) {
+    await window.ethereum.request({ method: "wallet_addEthereumChain", params: [{ chainId: "0x" + cfg.chainId.toString(16), chainName: cfg.networkName, nativeCurrency: { name: "HSK", symbol: "HSK", decimals: 18 }, rpcUrls: [cfg.rpcUrl], blockExplorerUrls: [cfg.explorer] }] });
+  }
+  refreshTasks();
+}
+$("connectBtn").onclick = connect;
+
+const ESCROW_ABI_MIN = [
+  "function createEscrowFromMandate(tuple(address payer,address payee,address token,uint256 totalAmount,bytes32 taskId,uint256 nonce,uint256 expiry,uint256 deadline,bytes32 milestonesHash) m, bytes signature, uint256[] milestoneAmounts, address arbiter) payable returns (uint256)",
+  "function submitDelivery(uint256 escrowId, uint256 milestoneIndex, bytes32 deliveryHash)",
+  "function releaseMilestone(uint256 escrowId, uint256 milestoneIndex)",
+  "function claimTimeoutRelease(uint256 escrowId, uint256 milestoneIndex)",
+  "function cancelMilestone(uint256 escrowId, uint256 milestoneIndex)",
+  "function raiseDispute(uint256 escrowId, uint256 milestoneIndex)",
+  "function resolveDispute(uint256 escrowId, uint256 milestoneIndex, bool releaseToAgent)",
+  "function milestonesOf(uint256) view returns (tuple(uint256 amount, uint8 status, uint256 deliveredAt, uint256 disputeRaisedAt, bytes32 deliveryHash)[])",
+];
+function escrowContract() { return new ethers.Contract(cfg.escrowAddress, ESCROW_ABI_MIN, signer); }
+function txLink(h) { return `${cfg.explorer}/tx/${h}`; }
+
+$("createBtn").onclick = async () => {
+  if (!account) return alert("Connect your wallet first.");
+  const labels = $("fLabels").value.split(",").map(s => s.trim()).filter(Boolean);
+  const amounts = $("fAmounts").value.split(",").map(s => ethers.parseEther(s.trim()).toString());
+  if (labels.length !== amounts.length) return alert("Labels and amounts must match in count.");
+  const body = { title: $("fTitle").value, brief: $("fBrief").value, client: account, agent: $("fAgent").value,
+    token: NATIVE, tokenSymbol: "HSK", milestoneLabels: labels, milestoneAmounts: amounts,
+    deadlineDays: Number($("fDays").value) };
+  const r = await fetch("/api/tasks", { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify(body) });
+  const j = await r.json();
+  if (j.error) return alert(j.error);
+  currentTask = j.task;
+  $("fundBtn").disabled = false;
+  const out = $("createOut"); out.style.display = "block";
+  out.textContent = "Task created:\n" + JSON.stringify({ id: j.task.id, totalHSK: ethers.formatEther(j.task.totalAmount), mandate: j.mandate }, (k,v)=> typeof v === "bigint" ? v.toString() : v, 2);
+  refreshTasks();
+};
+
+$("fundBtn").onclick = async () => {
+  if (!currentTask) return;
+  const m = currentTask.mandate;
+  const domain = { name: "AgentEscrowHSK", version: "1", chainId: cfg.chainId, verifyingContract: cfg.escrowAddress };
+  const types = { Mandate: [
+    { name: "payer", type: "address" }, { name: "payee", type: "address" }, { name: "token", type: "address" },
+    { name: "totalAmount", type: "uint256" }, { name: "taskId", type: "bytes32" }, { name: "nonce", type: "uint256" },
+    { name: "expiry", type: "uint256" }, { name: "deadline", type: "uint256" }, { name: "milestonesHash", type: "bytes32" } ] };
+  const signature = await signer.signTypedData(domain, types, m);
+  const amounts = currentTask.milestones.map(x => x.amount);
+  const tx = await escrowContract().createEscrowFromMandate(m, signature, amounts, currentTask.arbiter, { value: BigInt(currentTask.totalAmount) });
+  const receipt = await tx.wait();
+  const id = await (async () => {
+    // escrowId is the EscrowCreated event's first topic-arg; simplest: read escrowCount-1 via a fresh call
+    const c = new ethers.Contract(cfg.escrowAddress, ["function escrowCount() view returns (uint256)"], provider);
+    return Number(await c.escrowCount()) - 1;
+  })();
+  await fetch(`/api/tasks/${currentTask.id}/escrow`, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ escrowId: id, txHash: receipt.hash }) });
+  const out = $("createOut");
+  out.textContent += `\n\nFunded! escrowId=${id}\nTx: ${txLink(receipt.hash)}\nExplorer: ${cfg.explorer}/address/${cfg.escrowAddress}`;
+  refreshTasks();
+};
+
+async function refreshTasks() {
+  const j = await (await fetch("/api/tasks")).json();
+  const list = $("taskList");
+  if (!j.tasks.length) { list.innerHTML = "<p class='muted'>No tasks yet.</p>"; return; }
+  list.innerHTML = "";
+  for (const t of j.tasks) {
+    const d = await (await fetch(`/api/tasks/${t.id}`)).json();
+    const oc = d.onchain;
+    const div = document.createElement("div"); div.className = "task";
+    const msHtml = t.milestones.map((m, i) => {
+      const st = oc && oc.milestones && oc.milestones[i] ? STATUS[oc.milestones[i].status] : "created";
+      const hash = oc && oc.milestones && oc.milestones[i] ? oc.milestones[i].deliveryHash : "";
+      return `<div class="ms"><b>${m.label}</b><span>${ethers.formatEther(m.amount)} ${t.tokenSymbol}</span>
+        <span class="st ${st}">${st}</span>
+        ${hash && hash !== ethers.ZeroHash ? `<span class="mono">${hash.slice(0,18)}…</span>` : ""}
+        <span class="row" style="margin-left:auto">
+          <button class="ghost" data-act="deliver" data-task="${t.id}" data-i="${i}" ${st !== "Funded" ? "disabled" : ""}>Run worker (deliver)</button>
+          <button data-act="release" data-task="${t.id}" data-i="${i}" ${(st === "Funded" || st === "Delivered") ? "" : "disabled"}>Release</button>
+          <button class="ghost" data-act="dispute" data-task="${t.id}" data-i="${i}" ${st === "Delivered" ? "" : "disabled"}>Dispute</button>
+          <button class="ghost" data-act="claim" data-task="${t.id}" data-i="${i}" ${st === "Delivered" ? "" : "disabled"}>Claim timeout</button>
+        </span></div>`;
+    }).join("");
+    div.innerHTML = `<h3>${t.title}</h3>
+      <div class="muted">id <span class="mono">${t.id}</span> · client <span class="mono">${t.client}</span> · agent <span class="mono">${t.agent}</span> · total ${ethers.formatEther(t.totalAmount)} ${t.tokenSymbol}
+      ${t.escrowId !== null && t.escrowId !== undefined ? `· escrow #${t.escrowId} · <a href="${cfg.explorer}/address/${cfg.escrowAddress}" target="_blank">escrow contract</a>` : "· not funded yet"}</div>
+      ${msHtml}`;
+    list.appendChild(div);
+  }
+  list.querySelectorAll("button[data-act]").forEach(b => b.onclick = () => act(b.dataset.act, b.dataset.task, Number(b.dataset.i)));
+}
+$("refreshBtn").onclick = refreshTasks;
+
+async function act(kind, taskId, i) {
+  if (!signer) return alert("Connect your wallet first.");
+  const t = (await (await fetch(`/api/tasks/${taskId}`)).json()).task;
+  if (kind === "deliver") {
+    const r = await fetch(`/api/tasks/${taskId}/deliver`, { method: "POST", headers: {"Content-Type":"application/json"}, body: JSON.stringify({ milestoneIndex: i }) });
+    const j = await r.json();
+    if (j.error) return alert(j.error);
+    alert(`Delivered! hash ${j.delivery.contentHash}\nTx: ${j.txHash}`);
+  } else if (kind === "release") {
+    const tx = await escrowContract().releaseMilestone(t.escrowId, i); await tx.wait(); alert("Released: " + tx.hash);
+  } else if (kind === "dispute") {
+    const tx = await escrowContract().raiseDispute(t.escrowId, i); await tx.wait(); alert("Dispute raised: " + tx.hash);
+  } else if (kind === "claim") {
+    const tx = await escrowContract().claimTimeoutRelease(t.escrowId, i); await tx.wait(); alert("Timeout release claimed: " + tx.hash);
+  }
+  refreshTasks();
+}
+
+$("x402Btn").onclick = async () => {
+  const id = $("x402Task").value.trim();
+  if (!id) return alert("Paste a task id first (see the task list).");
+  const r = await fetch(`/api/tasks/${id}/deliverable?milestone=0`);
+  const j = await r.json();
+  const out = $("x402Out"); out.style.display = "block";
+  out.textContent = `HTTP ${r.status}\n` + JSON.stringify(j, null, 2);
+};
+
+loadConfig().then(refreshTasks);
+</script>
+</body>
+</html>
