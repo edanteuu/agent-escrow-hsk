@@ -4,7 +4,7 @@
 // Usage:
 //   npx hardhat run scripts/deploy.js --network hskTestnet
 // Requires DEPLOYER_PRIVATE_KEY in .env (testnet HSK from the faucet:
-// https://faucet.hsk.xyz — 1 HSK per address per 24h).
+// https://faucet.hsk.xyz — 0.1 HSK per address per 24h).
 const hre = require("hardhat");
 const fs = require("fs");
 const path = require("path");
