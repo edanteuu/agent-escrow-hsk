@@ -1,0 +1,9 @@
+{
+  "network": "testnet",
+  "chainId": 133,
+  "escrow": "0xF49b72af5176Af2B48B55066a2031da2DD5ebFcC",
+  "mockToken": "0x2D0879Fe8eDc08Ebc8aDAe57BC2F3Ef4bdFAb9d0",
+  "deployer": "0x265B00A2b5eD5B6F9d22aB61B6Fd8f036ae77Ab2",
+  "deployedAt": "2026-11-29T11:23:02.351Z",
+  "explorer": "https://testnet-explorer.hskchain.net"
+}
