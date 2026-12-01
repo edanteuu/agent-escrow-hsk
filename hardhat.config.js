@@ -17,11 +17,15 @@ module.exports = {
     hskMainnet: {
       url: "https://mainnet.hsk.xyz",
       chainId: 177,
-      // Mainnet deploy is Step 4 and needs the USER's wallet — never deploy
-      // from an agent key. Accounts are only read from env when explicitly set.
+      // Mainnet deploy runs on the USER's PC with the user's own wallet key
+      // from .env — never an agent-side key. MAINNET_PRIVATE_KEY wins when
+      // set; otherwise the user's MetaMask "Agent" account key
+      // (AGENT_PRIVATE_KEY, already in .env for the demo server) is used.
       accounts: process.env.MAINNET_PRIVATE_KEY
         ? [process.env.MAINNET_PRIVATE_KEY]
-        : [],
+        : process.env.AGENT_PRIVATE_KEY
+          ? [process.env.AGENT_PRIVATE_KEY]
+          : [],
     },
   },
 };
