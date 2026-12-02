@@ -27,5 +27,17 @@ module.exports = {
           ? [process.env.AGENT_PRIVATE_KEY]
           : [],
     },
+    // Ethereum Sepolia — payment-testing network named by the HSK Chain
+    // hackathon organizer (Circle USDC payment testing, 2 Dec 2026).
+    // Testnet only, throwaway keys; never used for the HSK deployment.
+    sepolia: {
+      url: process.env.SEPOLIA_RPC_URL || "https://ethereum-sepolia-rpc.publicnode.com",
+      chainId: 11155111,
+      accounts: [
+        process.env.DEPLOYER_PRIVATE_KEY,
+        process.env.CLIENT_PRIVATE_KEY,
+        process.env.AGENT_PRIVATE_KEY,
+      ].filter(Boolean),
+    },
   },
 };
