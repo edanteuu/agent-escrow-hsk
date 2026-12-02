@@ -128,6 +128,17 @@ To reproduce: `node scripts/fund-team.js`, then `npx hardhat run scripts/deploy.
 | AgentEscrowHSK | [`0xF49b72af5176Af2B48B55066a2031da2DD5ebFcC`](https://testnet-explorer.hskchain.net/address/0xF49b72af5176Af2B48B55066a2031da2DD5ebFcC) | _Step 4_ |
 | MockERC20 (dUSD, demo only) | [`0x2D0879Fe8eDc08Ebc8aDAe57BC2F3Ef4bdFAb9d0`](https://testnet-explorer.hskchain.net/address/0x2D0879Fe8eDc08Ebc8aDAe57BC2F3Ef4bdFAb9d0) | — |
 
+## Sepolia USDC payment test (2 Dec 2026)
+
+Following the organizer's guidance to test payments with Circle USDC on Ethereum Sepolia, the full milestone flow was run end to end with real ERC-20 payments (full record: [`deployments/sepolia.json`](deployments/sepolia.json)):
+
+- Escrow (Sepolia): [`0xF49b72af5176Af2B48B55066a2031da2DD5ebFcC`](https://sepolia.etherscan.io/address/0xF49b72af5176Af2B48B55066a2031da2DD5ebFcC) (same address as the HSK testnet deployment by CREATE coincidence — same deployer + nonce)
+- Task: "Write a 1-page market brief on HSK Chain DeFi" — 3 USDC escrowed in two milestones (Draft brief 1 USDC, Final brief 2 USDC), both delivered and released
+- Result: agent received exactly **3.00 USDC** (verified on-chain; client 20 → 17 USDC)
+- Key transactions: [create escrow](https://sepolia.etherscan.io/tx/0x7fb0e76539d050999ec7772e4b4ba3b838e93fe518b25b0207a2825b93a2ce95) · [release milestone 1](https://sepolia.etherscan.io/tx/0xea138b255665c71f9447756dd21b59837ee68d3ef7aff975e64f593027911996) · [release milestone 2](https://sepolia.etherscan.io/tx/0x35af22bda56d22d1ddaa5c5cc218cb24c07500fd4a4a1edfd1d2b3635e6584fe)
+
+Reproduce: `npx hardhat run scripts/sepolia-payment-test.js --network sepolia` (needs Sepolia ETH for gas + Circle USDC from https://faucet.circle.com/).
+
 ## Run locally
 
 ```bash
